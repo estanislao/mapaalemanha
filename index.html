@@ -1,0 +1,80 @@
+import folium
+import pandas as pd
+from folium.plugins import MarkerCluster
+
+# Coordenadas aproximadas das maiores empresas abertas (exemplos reais)
+empresas_ocidente = [
+    {"nome": "Volkswagen", "cidade": "Wolfsburg", "lat": 52.422, "lon": 10.784, "setor": "Automotivo"},
+    {"nome": "BMW", "cidade": "Munique", "lat": 48.135, "lon": 11.582, "setor": "Automotivo"},
+    {"nome": "Mercedes-Benz", "cidade": "Stuttgart", "lat": 48.775, "lon": 9.182, "setor": "Automotivo"},
+    {"nome": "Siemens", "cidade": "Munique", "lat": 48.137, "lon": 11.575, "setor": "Tecnologia"},
+    {"nome": "Allianz", "cidade": "Munique", "lat": 48.148, "lon": 11.567, "setor": "Seguros"},
+    {"nome": "BASF", "cidade": "Ludwigshafen", "lat": 49.509, "lon": 8.433, "setor": "Química"},
+    {"nome": "SAP", "cidade": "Walldorf", "lat": 49.300, "lon": 8.650, "setor": "Software"},
+    {"nome": "Deutsche Bank", "cidade": "Frankfurt", "lat": 50.110, "lon": 8.682, "setor": "Financeiro"},
+    {"nome": "Daimler Truck", "cidade": "Leinfelden-Echterdingen", "lat": 48.689, "lon": 9.156, "setor": "Veículos comerciais"},
+    {"nome": "RWE", "cidade": "Essen", "lat": 51.455, "lon": 7.012, "setor": "Energia"}
+]
+
+empresas_oriente = [
+    {"nome": "Infineon", "cidade": "Dresden", "lat": 51.050, "lon": 13.738, "setor": "Semicondutores"},
+    {"nome": "Zalando", "cidade": "Berlim", "lat": 52.520, "lon": 13.405, "setor": "E-commerce"},
+    {"nome": "HelloFresh", "cidade": "Berlim", "lat": 52.507, "lon": 13.390, "setor": "Delivery"},
+    {"nome": "Delivery Hero", "cidade": "Berlim", "lat": 52.524, "lon": 13.395, "setor": "Tecnologia"},
+    {"nome": "Jenoptik", "cidade": "Jena", "lat": 50.927, "lon": 11.588, "setor": "Óptica"},
+    {"nome": "Carl Zeiss AG", "cidade": "Jena", "lat": 50.929, "lon": 11.590, "setor": "Óptica"},
+    {"nome": "Leoni", "cidade": "Nuremberg", "lat": 49.452, "lon": 11.077, "setor": "Cabos elétricos"},
+    {"nome": "Varta", "cidade": "Ellwangen", "lat": 48.957, "lon": 10.135, "setor": "Baterias"},
+    {"nome": "TeamViewer", "cidade": "Göppingen", "lat": 48.703, "lon": 9.652, "setor": "Software"},
+    {"nome": "Nordex", "cidade": "Rostock", "lat": 54.092, "lon": 12.099, "setor": "Energia eólica"}
+]
+
+# Criar mapa centrado na Alemanha
+mapa = folium.Map(location=[51.1657, 10.4515], zoom_start=6)
+
+# Linha delimitadora aproximada Ocidente x Oriente (longitude ~ 12°E Linha de demarcação histórica)
+linha_divisoria = [[47.0, 12.5], [55.0, 12.5]]
+folium.PolyLine(linha_divisoria, color="red", weight=3, dash_array="5, 5", tooltip="Divisão Ocidente - Oriente").add_to(mapa)
+
+# Adicionar sombreamento para o Oriente (região leste)
+poligono_oriente = [
+    [47.0, 12.5], [47.0, 15.0], [49.0, 15.0], [51.0, 15.0], [53.0, 15.0], [55.0, 15.0], 
+    [55.0, 12.5], [53.0, 12.5], [51.0, 12.5], [49.0, 12.5], [47.0, 12.5]
+]
+folium.Polygon(poligono_oriente, color="none", fill=True, fill_color="lightblue", fill_opacity=0.15, popup="Oriente (antiga RDA)").add_to(mapa)
+
+# Adicionar marcadores Ocidente
+for empresa in empresas_ocidente:
+    folium.Marker(
+        location=[empresa["lat"], empresa["lon"]],
+        popup=f"{empresa['nome']}<br>{empresa['cidade']}<br>{empresa['setor']}",
+        icon=folium.Icon(color="blue", icon="ok", prefix="fa"),
+        tooltip=f"{empresa['nome']} - Ocidente"
+    ).add_to(mapa)
+
+# Adicionar marcadores Oriente
+for empresa in empresas_oriente:
+    folium.Marker(
+        location=[empresa["lat"], empresa["lon"]],
+        popup=f"{empresa['nome']}<br>{empresa['cidade']}<br>{empresa['setor']}",
+        icon=folium.Icon(color="green", icon="flag", prefix="fa"),
+        tooltip=f"{empresa['nome']} - Oriente"
+    ).add_to(mapa)
+
+# Adicionar legenda manual no canto superior direito
+legend_html = """
+<div style="position: fixed; top: 10px; right: 10px; z-index:1000; background-color:white; padding:10px; border:2px solid grey; border-radius:5px; font-size:14px;">
+<b>Legenda</b><br>
+<i class="fa fa-ok" style="color:blue"></i> Empresa Ocidente (antiga RFA)<br>
+<i class="fa fa-flag" style="color:green"></i> Empresa Oriente (antiga RDA)<br>
+<span style="background-color:lightblue; padding:2px 6px;">&nbsp;</span> Sombra: Região Oriental<br>
+<hr>
+<span style="color:red; border-bottom: 2px dashed red;">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> Linha divisória aproximada
+</div>
+"""
+mapa.get_root().html.add_child(folium.Element(legend_html))
+
+# Salvar mapa
+caminho = "/mnt/data/mapa_alemanha_empresas_ocidente_oriente.html"
+mapa.save(caminho)
+caminho
